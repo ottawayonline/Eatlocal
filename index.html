@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Eat Local">
+<title>Eat Local</title>
+<style>
+:root {
+  --bg: #141410; --surface: #1E1E18; --surface2: #272720;
+  --border: #2E2E26; --text: #F0EDE4; --muted: #7A7870;
+  --gold: #C4973A; --gold-dim: #8A6520;
+  --green-bg:#0E2018; --blue-bg:#0A1830; --amber-bg:#201800; --red-bg:#200808;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+body { font-family:-apple-system,'Helvetica Neue',Arial,sans-serif; background:var(--bg); color:var(--text); font-size:15px; -webkit-text-size-adjust:100%; }
+
+/* TOWN PICKER */
+#town-screen { padding:60px 24px 40px; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.logo { font-size:42px; text-align:center; margin-bottom:8px; }
+.app-title { font-size:28px; font-weight:700; color:var(--gold); text-align:center; margin-bottom:6px; }
+.app-sub { font-size:14px; color:var(--muted); text-align:center; margin-bottom:40px; }
+.town-list { width:100%; max-width:360px; }
+.town-btn {
+  display:flex; align-items:center; justify-content:space-between;
+  width:100%; padding:18px 20px; margin-bottom:12px;
+  background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  color:var(--text); font-size:17px; cursor:pointer; -webkit-appearance:none; appearance:none;
+}
+.town-btn:active { background:var(--surface2); }
+.town-left { display:flex; align-items:center; gap:14px; }
+.town-emoji { font-size:28px; line-height:1; }
+.town-name { display:block; font-size:17px; font-weight:600; }
+.town-county { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
+.town-arrow { color:var(--muted); font-size:22px; }
+
+/* MAIN SCREEN */
+#main-screen { display:none; }
+
+/* STICKY HEADER */
+.app-header {
+  background:var(--bg); padding:52px 16px 0;
+  border-bottom:1px solid var(--border);
+  position:-webkit-sticky; position:sticky; top:0; z-index:100;
+}
+.header-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.back-btn { background:none; border:none; color:var(--gold); font-size:16px; cursor:pointer; padding:4px 0; -webkit-appearance:none; }
+.hdr-title { font-size:17px; font-weight:700; }
+.hdr-count { font-size:12px; color:var(--muted); }
+
+.search-box { display:flex; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:0 12px; margin-bottom:12px; }
+.search-box input { flex:1; background:none; border:none; outline:none; color:var(--text); font-size:15px; padding:10px 8px; -webkit-appearance:none; }
+.search-box input::placeholder { color:var(--muted); }
+.search-icon { color:var(--muted); }
+
+.pills-wrap { display:flex; gap:8px; overflow-x:scroll; -webkit-overflow-scrolling:touch; padding-bottom:12px; scrollbar-width:none; }
+.pills-wrap::-webkit-scrollbar { display:none; }
+.pill { flex-shrink:0; padding:6px 14px; border-radius:20px; background:var(--surface); border:1px solid var(--border); color:var(--muted); font-size:13px; cursor:pointer; white-space:nowrap; -webkit-appearance:none; }
+.pill.on { background:var(--gold-dim); border-color:var(--gold); color:var(--gold); font-weight:600; }
+
+/* SORT */
+.sort-row { display:flex; align-items:center; gap:8px; padding:14px 16px 10px; }
+.sort-label { font-size:13px; color:var(--muted); }
+.sort-btn { padding:5px 12px; border-radius:8px; background:var(--surface); border:1px solid var(--border); color:var(--muted); font-size:13px; cursor:pointer; -webkit-appearance:none; }
+.sort-btn.on { background:var(--surface2); border-color:var(--gold-dim); color:var(--text); font-weight:600; }
+
+/* SECTION */
+.sec-hdr { display:flex; align-items:center; gap:8px; padding:14px 16px 6px; }
+.sec-icon { font-size:18px; }
+.sec-title { font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; }
+.sec-count { font-size:12px; color:var(--muted); margin-left:auto; }
+.divider { height:1px; background:var(--border); margin:0 16px 8px; }
+
+/* CARDS */
+.r-card { margin:0 12px 10px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; cursor:pointer; }
+.r-card:active { background:var(--surface2); }
+.r-top { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:6px; }
+.r-name { font-size:16px; font-weight:700; line-height:1.25; flex:1; }
+.r-badge { padding:4px 10px; border-radius:8px; font-size:12px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.bex { background:var(--green-bg); color:#5ACA82; border:1px solid rgba(90,202,130,.2); }
+.bgr { background:var(--blue-bg); color:#6A9ADA; border:1px solid rgba(106,154,218,.2); }
+.bgd { background:var(--amber-bg); color:#D4AA50; border:1px solid rgba(212,170,80,.2); }
+.bfa { background:var(--red-bg); color:#D46060; border:1px solid rgba(212,96,96,.2); }
+.r-addr { font-size:12px; color:var(--muted); margin-bottom:8px; }
+.r-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.r-tag { font-size:11px; padding:3px 9px; border-radius:6px; background:var(--surface2); color:var(--muted); border:1px solid var(--border); }
+.r-hours { font-size:12px; color:var(--muted); border-top:1px solid var(--border); padding-top:8px; display:flex; align-items:center; gap:6px; }
+.dot { width:6px; height:6px; border-radius:50%; background:#4ACA70; flex-shrink:0; }
+.empty { text-align:center; padding:60px 20px; color:var(--muted); }
+.empty h3 { font-size:20px; color:var(--text); margin-bottom:8px; }
+.pad { height:40px; }
+</style>
+</head>
+<body>
+
+<div id="town-screen">
+  <div class="logo">🍴</div>
+  <div class="app-title">Eat Local</div>
+  <div class="app-sub">Find the best restaurants near you</div>
+  <div class="town-list">
+    <button class="town-btn" onclick="openTown('bournemouth')">
+      <div class="town-left"><span class="town-emoji">🏖️</span><div><span class="town-name">Bournemouth</span><span class="town-county">Dorset</span></div></div>
+      <span class="town-arrow">›</span>
+    </button>
+    <button class="town-btn" onclick="openTown('christchurch')">
+      <div class="town-left"><span class="town-emoji">⛵</span><div><span class="town-name">Christchurch</span><span class="town-county">Dorset</span></div></div>
+      <span class="town-arrow">›</span>
+    </button>
+    <button class="town-btn" onclick="openTown('dorking')">
+      <div class="town-left"><span class="town-emoji">🌿</span><div><span class="town-name">Dorking</span><span class="town-county">Surrey</span></div></div>
+      <span class="town-arrow">›</span>
+    </button>
+    <button class="town-btn" onclick="openTown('tonbridge')">
+      <div class="town-left"><span class="town-emoji">🏰</span><div><span class="town-name">Tonbridge</span><span class="town-county">Kent</span></div></div>
+      <span class="town-arrow">›</span>
+    </button>
+  </div>
+</div>
+
+<div id="main-screen">
+  <div class="app-header">
+    <div class="header-row">
+      <button class="back-btn" onclick="goBack()">&#8249; Towns</button>
+      <span class="hdr-title" id="hdrTitle"></span>
+      <span class="hdr-count" id="hdrCount"></span>
+    </div>
+    <div class="search-box">
+      <span class="search-icon">&#9906;</span>
+      <input type="search" id="srch" placeholder="Search restaurants&#8230;" oninput="doSearch(this.value)" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="pills-wrap" id="pills"></div>
+  </div>
+  <div class="sort-row">
+    <span class="sort-label">Sort:</span>
+    <button class="sort-btn on" id="sr" onclick="setSort('r')">Top Rated</button>
+    <button class="sort-btn" id="sv" onclick="setSort('v')">Most Reviewed</button>
+    <button class="sort-btn" id="sn" onclick="setSort('n')">A&#8211;Z</button>
+  </div>
+  <div id="content"></div>
+  <div class="pad"></div>
+</div>
+
+<script>
+var DATA = {
+  bournemouth:{name:"Bournemouth",restaurants:[
+    {name:"The Place Bmth",address:"6 The Triangle, BH2 5RY",rating:5.0,reviews:252,cat:"Cafe & Brunch",tags:["Brunch","Breakfast Tacos","Vegan"],hours:"Thu-Sat 9am-10pm, Sun 9am-3pm"},
+    {name:"Sea & Soul Restaurant",address:"53 Bourne Ave, BH2 6DW",rating:5.0,reviews:21,cat:"British & Seafood",tags:["Seafood","Fresh","Intimate"],hours:"Tue-Wed & Fri-Sun 12-3pm & 6-9pm"},
+    {name:"Helch Market Food Hall",address:"3 Gervis Pl, BH1 2AL",rating:4.9,reviews:307,cat:"Food Hall",tags:["Food Hall","Street Food","Bar","Dog Friendly"],hours:"Tue-Sun 12pm-10/11:30pm"},
+    {name:"Francos Yard",address:"2 Alum Chine Rd, BH4 8DX",rating:4.9,reviews:127,cat:"Cafe & Brunch",tags:["Brunch","Eggs","Weekend Only"],hours:"Fri-Sun 9am-3pm"},
+    {name:"Picnic Park Deli",address:"Westover Rd, BH1 2BY",rating:4.9,reviews:519,cat:"Cafe & Brunch",tags:["Cafe","Cocktails","Park View"],hours:"Daily 10am-8/10pm"},
+    {name:"Fika Bournemouth",address:"7 Westover Rd, BH1 2BA",rating:4.9,reviews:321,cat:"Cafe & Brunch",tags:["Specialty Coffee","Cinnamon Rolls","Dog Friendly"],hours:"Mon-Sat 7am-4pm, Sun 8am-3pm"},
+    {name:"The Smokehouse at Chaplin's",address:"531 Christchurch Rd, BH1 4AG",rating:4.9,reviews:41,cat:"British & Seafood",tags:["BBQ","Smokehouse","Ribs"],hours:"Wed-Sun from 12:30pm"},
+    {name:"Vicolo",address:"4 Albert Rd, BH1 1BZ",rating:4.8,reviews:697,cat:"Italian",tags:["Italian","Neapolitan Pizza","Gluten-Free"],hours:"Mon-Sat 12-10pm, Sun 12-9pm"},
+    {name:"Puro Gusto",address:"11 Gervis Pl, BH1 2AL",rating:4.8,reviews:221,cat:"Italian",tags:["Italian","Seafood","Authentic"],hours:"Wed-Sun evenings, Sat from 12pm"},
+    {name:"Loco Lime",address:"3 Gervis Pl, BH1 2AL",rating:4.8,reviews:319,cat:"Mexican",tags:["Mexican","Tacos","Burritos"],hours:"Tue-Sun 12-10pm"},
+    {name:"Khaya Indian Restaurant",address:"244 Old Christchurch Rd, BH1 1PF",rating:4.8,reviews:200,cat:"Indian",tags:["Indian","Fresh","Vegan Options"],hours:"Daily 5-10:30pm"},
+    {name:"Mo Baz Bistro",address:"3 Cardigan Rd, BH9 1BJ",rating:4.8,reviews:79,cat:"Indian",tags:["Mauritian","Indian","Fusion"],hours:"Tue-Sun from 12:30pm"},
+    {name:"The 29029 Bournemouth",address:"14 Poole Hill, BH2 5PS",rating:4.8,reviews:136,cat:"Indian",tags:["Nepalese","Indian","Fine Dining"],hours:"Tue-Sun 5-11pm"},
+    {name:"Norwegian Wood Cafe",address:"1a Glen Fern Rd, BH1 2NA",rating:4.7,reviews:293,cat:"Cafe & Brunch",tags:["Breakfast","Brunch","Cosy"],hours:"Tue-Sat 9am-3:30pm, Sun 10am-3:30pm"},
+    {name:"Lolas Spanish Tapas",address:"95 Commercial Rd, BH2 5RT",rating:4.7,reviews:1248,cat:"Spanish Tapas",tags:["Spanish","Tapas","Cocktails"],hours:"Mon-Thu 5:30-11pm, Fri-Sun from 1pm"},
+    {name:"Cafe Boscanova",address:"650 Christchurch Rd, BH1 4BP",rating:4.7,reviews:1234,cat:"Cafe & Brunch",tags:["Brunch","Pancakes","Coffee"],hours:"Daily 8am-3:30pm"},
+    {name:"29 Spices",address:"74 Charminster Rd, BH8 8UR",rating:4.7,reviews:1060,cat:"Indian",tags:["Indian","Classic Curries","Popular"],hours:"Daily 4:30-11pm"},
+    {name:"Chickaros Bournemouth",address:"58 Holdenhurst Rd, BH8 8AQ",rating:4.7,reviews:1016,cat:"Grill & Kebab",tags:["Halal","Grill","Steak"],hours:"Mon-Thu 3-11pm, Sat-Sun 1-11pm"},
+    {name:"Urban Garden",address:"Exeter Cres, BH2 5AY",rating:4.6,reviews:1877,cat:"British & Seafood",tags:["Brunch","Sunday Roast","Garden"],hours:"Wed-Sat 10am-11pm, Sun 10am-5pm"},
+    {name:"Fifty-Two",address:"52 St Swithun's Rd, BH1 3RJ",rating:4.6,reviews:130,cat:"Cafe & Brunch",tags:["Cafe","Brunch","Neighbourhood"],hours:"Tue-Sun 9am-3pm"},
+    {name:"The Coconut Tree",address:"185 Old Christchurch Rd, BH1 1JU",rating:4.4,reviews:781,cat:"Indian",tags:["Sri Lankan","Tapas","Cocktails"],hours:"Daily 12-10pm"},
+    {name:"The Ivy Bournemouth",address:"1 Richmond Hill, BH2 6HE",rating:4.3,reviews:708,cat:"British & Seafood",tags:["British","Brasserie","Fine Dining"],hours:"Mon-Sat 8:30am-midnight"},
+    {name:"Bournemouth Lahore",address:"238 Old Christchurch Rd, BH1 1PE",rating:4.1,reviews:880,cat:"Indian",tags:["Pakistani","Indian","BYO"],hours:"Daily 4-11:30pm"},
+    {name:"Nativ",address:"276 Old Christchurch Rd, BH1 1PH",rating:4.1,reviews:664,cat:"Grill & Kebab",tags:["African","Brunch","Cocktails"],hours:"Daily 12-10pm"}
+  ]},
+  christchurch:{name:"Christchurch",restaurants:[
+    {name:"Esca Cafe Bar",address:"127b Barrack Rd, BH23 2AW",rating:5.0,reviews:35,cat:"Cafe & Brunch",tags:["Cafe","Sourdough","Community"],hours:"Tue-Sat 10am-10pm"},
+    {name:"Indian Doner",address:"135 Barrack Rd, BH23 2AW",rating:5.0,reviews:9,cat:"Grill & Kebab",tags:["Kebab","Indian","Halal"],hours:"Daily 4:30-11pm"},
+    {name:"The Raft at Wild & Free",address:"9 Castle St, BH23 1DP",rating:4.9,reviews:172,cat:"Cafe & Brunch",tags:["Cafe","Burgers","Dog Friendly"],hours:"Wed-Sun 9:30am-4pm"},
+    {name:"Dancing Roosters",address:"135 Barrack Rd, BH23 2AW",rating:4.9,reviews:145,cat:"Chicken",tags:["Chicken","Kebab","Halal"],hours:"Daily 4:30-11pm"},
+    {name:"Baccello",address:"72 High St, BH23 1BN",rating:4.9,reviews:102,cat:"Italian",tags:["Italian","Wine Bar","Small Plates"],hours:"Tue-Sat 12-11pm"},
+    {name:"Meram Kitchen",address:"17 High St, BH23 1AB",rating:4.8,reviews:838,cat:"Turkish",tags:["Turkish","Grill","Large Portions"],hours:"Daily 12-11pm"},
+    {name:"Chicken & Blues",address:"17 Church St, BH23 1BW",rating:4.7,reviews:213,cat:"Chicken",tags:["Chicken","American","Live Music"],hours:"Daily 11am-10pm"},
+    {name:"MAW",address:"43 High St, BH23 1AS",rating:4.7,reviews:237,cat:"Cafe & Brunch",tags:["Brunch","Bottomless","Cocktails"],hours:"Daily 8:30am-4pm (closed Wed)"},
+    {name:"RealCHKN.CO",address:"1153 Christchurch Rd, BH7 6DY",rating:4.7,reviews:78,cat:"Chicken",tags:["Chicken","Halal","Fresh"],hours:"Daily from 4pm"},
+    {name:"The Dome",address:"15 High St, BH23 1AF",rating:4.6,reviews:89,cat:"Asian",tags:["Thai","British","Independent"],hours:"Mon-Sat 9:30am-11pm"},
+    {name:"Bodega",address:"12 Wick Ln, BH23 1HX",rating:4.6,reviews:235,cat:"Wine & Tapas",tags:["Wine Bar","Tapas","Cocktails"],hours:"Tue-Sat evenings"},
+    {name:"The Priory Restaurant",address:"11 Church St, BH23 1BW",rating:4.6,reviews:136,cat:"British & European",tags:["British","Sunday Roast","Cocktails"],hours:"Wed-Sun 9:30am-11pm"},
+    {name:"Cirqle Cafe & Bar",address:"1 Church St, BH23 1BW",rating:4.6,reviews:45,cat:"Cafe & Brunch",tags:["Cafe","Bar","Live Music"],hours:"Mon-Thu 9am-4pm, Fri-Sat late"},
+    {name:"Soho",address:"7 Church St, BH23 1BW",rating:4.5,reviews:882,cat:"Italian",tags:["Pizza","Live Music","Gluten-Free"],hours:"Daily 9am-11pm"},
+    {name:"Upper Deck",address:"95 Mudeford, BH23 3NT",rating:4.5,reviews:260,cat:"British & European",tags:["British","Seafood","Sea View"],hours:"Daily 7am-9:45pm"},
+    {name:"The Boathouse",address:"Quay Rd, BH23 1BU",rating:4.4,reviews:2784,cat:"British & European",tags:["British","Seafood","Waterside"],hours:"Daily 9am-11pm"},
+    {name:"The Bear of Burton",address:"Salisbury Rd, BH23 7JG",rating:4.4,reviews:622,cat:"British & European",tags:["Pub","Hotel","Dog Friendly"],hours:"Daily 8am-11pm"},
+    {name:"The Thomas Tripp",address:"10 Wick Ln, BH23 1HX",rating:4.4,reviews:1443,cat:"British & European",tags:["Pub","Live Music","Dog Friendly"],hours:"Daily 11am-midnight"},
+    {name:"The Bunker Bar and Cafe",address:"7 Marlow Dr, BH23 2RR",rating:4.4,reviews:277,cat:"Cafe & Brunch",tags:["Cafe","Pizza","Bar"],hours:"Mon-Sat 8:30am-11pm"},
+    {name:"The Castle Pantry",address:"Highcliffe Castle, BH23 4LE",rating:4.4,reviews:79,cat:"Cafe & Brunch",tags:["Cafe","Afternoon Tea","Historic"],hours:"Daily 9am-4pm"},
+    {name:"Arcado Lounge",address:"71 High St, BH23 1AS",rating:4.4,reviews:1492,cat:"Cafe & Brunch",tags:["All-Day Dining","Vegan Options","Bar"],hours:"Daily 9am-11pm"},
+    {name:"Wok U Like",address:"173 Barrack Rd, BH23 2AP",rating:4.3,reviews:109,cat:"Asian",tags:["Chinese","Thai","Takeaway"],hours:"Tue-Sun 4:30-11pm"},
+    {name:"Papa John's Pizza",address:"176 Barrack Rd, BH23 2BE",rating:4.1,reviews:270,cat:"Italian",tags:["Pizza","Delivery","Chain"],hours:"Daily 11am-11pm"},
+    {name:"Fernandos Pizza & Kebab",address:"130 Purewell, BH23 1EU",rating:3.9,reviews:171,cat:"Grill & Kebab",tags:["Pizza","Kebab","Takeaway"],hours:"Daily from 4pm"},
+    {name:"Dixy Chicken",address:"182 Barrack Rd, BH23 2BQ",rating:3.9,reviews:63,cat:"Chicken",tags:["Chicken","Fast Food","Takeaway"],hours:"Daily 11am-11pm"},
+    {name:"California Fried Chicken",address:"135 Barrack Rd, BH23 2AW",rating:2.6,reviews:34,cat:"Chicken",tags:["Chicken","Pizza","Late Night"],hours:"Daily 12pm-1am"}
+  ]},
+  dorking:{name:"Dorking",restaurants:[
+    {name:"Redmoon Cafe",address:"203 High St, RH4 1RU",rating:5.0,reviews:90,cat:"Cafe & Brunch",tags:["Brunch","Mediterranean Breakfast","Fresh"],hours:"Tue-Sun 9am-4:30pm"},
+    {name:"Sweet Willow",address:"297 High St, RH4 1RE",rating:5.0,reviews:11,cat:"Cafe & Brunch",tags:["Brunch","Waffles","Meze","Vegan"],hours:"Daily 8am-4pm"},
+    {name:"Monte Forte Neapolitan Pizza",address:"41 South St, RH4 2JX",rating:4.9,reviews:48,cat:"Italian",tags:["Neapolitan Pizza","Brunch","Wood-Fired"],hours:"Tue-Sun lunch & dinner"},
+    {name:"Cups & Co",address:"114 High St, RH4 1BA",rating:4.9,reviews:49,cat:"Cafe & Brunch",tags:["Community Cafe","Disability Inclusive","Coffee"],hours:"Mon-Sat 10am-4pm"},
+    {name:"Onecaribbeanessence",address:"287 High St, RH4 1RL",rating:4.9,reviews:12,cat:"Caribbean",tags:["Caribbean","Jerk Chicken","Curry Goat"],hours:"Wed-Sat 4:30-10pm"},
+    {name:"Sorrel Restaurant",address:"77 South St, RH4 2JU",rating:4.8,reviews:367,cat:"Fine Dining",tags:["Michelin Star","Tasting Menu","British"],hours:"Wed-Sat evenings, Fri lunch"},
+    {name:"Roosters Kitchen",address:"7 London Rd, RH4 1RQ",rating:4.8,reviews:542,cat:"Turkish",tags:["Turkish","Mediterranean","Grill"],hours:"Mon-Sun 12-10pm"},
+    {name:"Aroma Ristorante Italiano",address:"55 West St, RH4 1BS",rating:4.7,reviews:254,cat:"Italian",tags:["Italian","Pizza","Pasta"],hours:"Mon-Thu 5-10pm, Fri-Sun 12-10pm"},
+    {name:"Cosy Moose",address:"1 High St, RH4 1AR",rating:4.7,reviews:140,cat:"Cafe & Brunch",tags:["Specialty Coffee","Cakes","Sandwiches"],hours:"Mon-Fri 8:30am-4pm, Sat-Sun 9am-4:30pm"},
+    {name:"Umami Japanese Restaurant",address:"187 High St, RH4 1RU",rating:4.7,reviews:179,cat:"Japanese",tags:["Japanese","Sushi","Katsu"],hours:"Tue-Sun 12-2:30pm & 5-10pm"},
+    {name:"Turkuaz Restaurant",address:"2 St Martin's Walk, RH4 1UT",rating:4.7,reviews:409,cat:"Turkish",tags:["Turkish","Mediterranean","Breakfast"],hours:"Daily 9am-10:30pm"},
+    {name:"Arto Restaurant",address:"170 High St, RH4 1BG",rating:4.6,reviews:430,cat:"Italian",tags:["Mediterranean","Italian","Sunday Roast"],hours:"Mon-Sat 10am-10pm, Sun 9am-5:30pm"},
+    {name:"My Old Comodor",address:"62 High St, RH4 1AY",rating:4.6,reviews:84,cat:"Cafe & Brunch",tags:["Cafe","All-Day Breakfast","Jacket Potatoes"],hours:"Daily 9am-5pm"},
+    {name:"Heaven's Kitchen",address:"2 West St, RH4 1BL",rating:4.5,reviews:216,cat:"British & Steakhouse",tags:["Steak","British","2-for-1 Tuesdays"],hours:"Mon-Fri 10am-10pm, Sat-Sun 9am-10pm"},
+    {name:"The New Fountain Garden",address:"16 West St, RH4 1BL",rating:4.5,reviews:81,cat:"Japanese",tags:["Chinese","No MSG","Fresh"],hours:"Tue-Sun 12-2pm & 6-11pm"},
+    {name:"Libbys of Dorking",address:"1 Queen's Cres, RH4 2JR",rating:4.5,reviews:38,cat:"Indian",tags:["Pakistani","Biryani","Karahi"],hours:"Hours vary - check ahead"},
+    {name:"Chilli & Spice",address:"84 South St, RH4 2EW",rating:4.4,reviews:114,cat:"Indian",tags:["Indian","Takeaway","Classic Curries"],hours:"Daily 5:30-10:30pm"},
+    {name:"The Watermill",address:"Reigate Rd, RH4 1NN",rating:4.3,reviews:3143,cat:"British & Steakhouse",tags:["British","Pub","Riverside","Most Reviewed"],hours:"Mon-Thu 10am-11pm, Fri-Sun 9am-11:30pm"}
+  ]},
+  tonbridge:{name:"Tonbridge",restaurants:[
+    {name:"AAZHII Coffee",address:"88A Shipbourne Rd, TN10 3EG",rating:5.0,reviews:44,cat:"Cafe & Brunch",tags:["Specialty Coffee","Toasties","Pastries"],hours:"Mon-Fri 7am-5pm, Sat-Sun 8am-5pm"},
+    {name:"The Maid of Kent",address:"83 High St, TN9 1RX",rating:4.9,reviews:16,cat:"Cafe & Brunch",tags:["Wine","Charcuterie","Beer on Tap"],hours:"Wed-Sat 10am-10pm, Sun 10am-6pm"},
+    {name:"Leafy Indian Takeaway",address:"29 Shipbourne Rd, TN10 3DN",rating:4.9,reviews:43,cat:"Indian",tags:["Indian","Takeaway","Halal","Fresh"],hours:"Daily 5-10:30pm"},
+    {name:"The Nelson Arms",address:"19 Cromer St, TN9 1UP",rating:4.8,reviews:422,cat:"British Pubs",tags:["Real Ales","CAMRA Award","Pub of the Year"],hours:"Mon-Thu 3-11pm, Fri-Sun from 12pm"},
+    {name:"Indi 18",address:"18 Avebury Ave, TN9 1TN",rating:4.7,reviews:335,cat:"Indian",tags:["Indian","Vegan Options","Dine-in"],hours:"Daily 5:30-11:30pm"},
+    {name:"65mm Coffee",address:"River Walk, TN9 1DT",rating:4.7,reviews:325,cat:"Cafe & Brunch",tags:["Specialty Coffee","Brunch","Castle View"],hours:"Mon-Fri 8:30am-3:30pm, Sat-Sun 9am-4pm"},
+    {name:"Jel's Cafe",address:"74 High St, TN9 1EE",rating:4.7,reviews:121,cat:"Cafe & Brunch",tags:["Breakfast","Lunch","Dog Friendly"],hours:"Mon-Sat 6am-5pm, Sun 6am-3pm"},
+    {name:"Highamwood Grill",address:"16 Martin Hardie Way, TN10 4AE",rating:4.7,reviews:145,cat:"Grill & Kebab",tags:["Kebab","Grill","Takeaway"],hours:"Daily 3-10pm"},
+    {name:"Havet Restaurant",address:"150 High St, TN9 1BB",rating:4.6,reviews:1381,cat:"Turkish",tags:["Turkish","Grill","Cocktails","Large Portions"],hours:"Daily 12-11pm"},
+    {name:"Gurkha Valley",address:"149 High St, TN9 1DH",rating:4.6,reviews:105,cat:"Indian",tags:["Nepalese","Indian","Veggie Options"],hours:"Tue-Sun 12-3pm & 5-10pm"},
+    {name:"Chilli Hut",address:"137 High St, TN9 1DH",rating:4.6,reviews:57,cat:"Indian",tags:["Indian","Takeaway","Generous Portions"],hours:"Daily 5:30-10pm"},
+    {name:"Mary's Cafe",address:"9 York Parade, TN10 3NP",rating:4.6,reviews:126,cat:"Cafe & Brunch",tags:["Breakfast","Brunch","Butcher Sausages"],hours:"Tue-Sat 8am-4pm, Sun 9am-3pm"},
+    {name:"Ela Bella Restaurant",address:"163 High St, TN9 1BX",rating:4.5,reviews:314,cat:"Italian",tags:["Italian","Sunday Roast","Victorian"],hours:"Mon-Sun lunch & dinner"},
+    {name:"Carpenter's Arms",address:"Three Elm Ln, TN11 0AD",rating:4.5,reviews:408,cat:"British Pubs",tags:["Pub","Sunday Roast","Beer Garden"],hours:"Daily 8am-11pm"},
+    {name:"El Mariachi",address:"22 Avebury Ave, TN9 1TN",rating:4.5,reviews:407,cat:"Mexican",tags:["Mexican","Margaritas","Cocktails"],hours:"Mon-Sun lunch & dinner"},
+    {name:"Kathmandu Valley",address:"32 High St, TN9 1EJ",rating:4.5,reviews:260,cat:"Indian",tags:["Nepalese","Fine Dining","Momos"],hours:"Daily 5-11pm"},
+    {name:"Verdigris",address:"89 High St, TN9 1DR",rating:4.4,reviews:452,cat:"British Pubs",tags:["British","Riverside","Wine Bar"],hours:"Daily 8am-11pm"},
+    {name:"The Ivy House",address:"199 High St, TN9 1BW",rating:4.4,reviews:432,cat:"British Pubs",tags:["British","Pub","Steak Night"],hours:"Daily 8:30am-11pm"},
+    {name:"Gaab Kao",address:"117 High St, TN9 1DL",rating:4.4,reviews:322,cat:"Asian",tags:["Thai","Dine-in","Lunch Menu"],hours:"Tue-Sun (closed Mon)"},
+    {name:"Midas Meze & Grill",address:"6 High St, TN9 1EJ",rating:4.4,reviews:137,cat:"Turkish",tags:["Turkish","Kebab","Meze"],hours:"Mon-Sun from 3pm"},
+    {name:"The Market House",address:"130 High St, TN9 1DE",rating:4.4,reviews:70,cat:"Cafe & Brunch",tags:["Cafe","Bar","Cocktails"],hours:"Daily 8am-4pm, Thu-Sat till late"},
+    {name:"Munchies Peri Peri",address:"5 Angel Ln, TN9 1TJ",rating:4.4,reviews:49,cat:"Chicken",tags:["Peri Peri","Burgers","Wings"],hours:"Daily 11am-12pm"},
+    {name:"Basil",address:"30 High St, TN9 1EJ",rating:4.4,reviews:302,cat:"Cafe & Brunch",tags:["Brunch","Breakfast","Sandwiches"],hours:"Daily 9am-4:30pm"},
+    {name:"Tez Indian Takeaway",address:"179 High St, TN9 1BX",rating:4.1,reviews:47,cat:"Indian",tags:["Indian","Takeaway","Curry"],hours:"Daily 12-10pm"},
+    {name:"Finch House Cafe",address:"Pavilion Shopping Centre, TN9 1TE",rating:4.0,reviews:331,cat:"Cafe & Brunch",tags:["Bakery","Breakfast","Shopping Centre"],hours:"Mon-Sat 8am-5pm, Sun 8:30am-4pm"}
+  ]}
+};
+
+var ICONS = {"Cafe & Brunch":"coffee","British & European":"fork","British & Seafood":"fish","British Pubs":"beer","British & Steakhouse":"steak","Italian":"pizza","Turkish":"kebab","Indian":"curry","Asian":"noodles","Japanese":"sushi","Mexican":"taco","Spanish Tapas":"tapas","Wine & Tapas":"wine","Grill & Kebab":"grill","Chicken":"chicken","Food Hall":"hall","Fine Dining":"star","Caribbean":"palm"};
+var EMOJI = {"coffee":"☕","fork":"🍽️","fish":"🐟","beer":"🍺","steak":"🥩","pizza":"🍝","kebab":"🥙","curry":"🍛","noodles":"🍜","sushi":"🍣","taco":"🌮","tapas":"🥘","wine":"🍷","grill":"🌯","chicken":"🍗","hall":"🏪","star":"⭐","palm":"🌴"};
+
+var town=null, cat='all', srt='r', srch='';
+
+function openTown(k){
+  town=k; cat='all'; srt='r'; srch='';
+  document.getElementById('srch').value='';
+  document.getElementById('hdrTitle').textContent=DATA[k].name;
+  ['r','v','n'].forEach(function(x){ document.getElementById('s'+x).className='sort-btn'+(x==='r'?' on':''); });
+  buildPills();
+  render();
+  document.getElementById('town-screen').style.display='none';
+  document.getElementById('main-screen').style.display='block';
+  window.scrollTo(0,0);
+}
+
+function goBack(){
+  document.getElementById('main-screen').style.display='none';
+  document.getElementById('town-screen').style.display='flex';
+  window.scrollTo(0,0);
+  town=null;
+}
+
+function buildPills(){
+  var cats=[],seen={};
+  DATA[town].restaurants.forEach(function(r){ if(!seen[r.cat]){seen[r.cat]=1;cats.push(r.cat);} });
+  cats.sort();
+  var wrap=document.getElementById('pills');
+  wrap.innerHTML='';
+  var a=document.createElement('button');
+  a.className='pill on'; a.textContent='All';
+  a.onclick=function(){ setCat('all',a); };
+  wrap.appendChild(a);
+  cats.forEach(function(c){
+    var b=document.createElement('button');
+    b.className='pill';
+    var ico=EMOJI[ICONS[c]]||'🍴';
+    b.textContent=ico+' '+c;
+    b.onclick=function(){ setCat(c,b); };
+    wrap.appendChild(b);
+  });
+}
+
+function setCat(c,btn){
+  cat=c; srch='';
+  document.getElementById('srch').value='';
+  var ps=document.getElementById('pills').querySelectorAll('.pill');
+  for(var i=0;i<ps.length;i++) ps[i].className='pill';
+  btn.className='pill on';
+  render(); window.scrollTo(0,0);
+}
+
+function setSort(s){
+  srt=s;
+  ['r','v','n'].forEach(function(x){ document.getElementById('s'+x).className='sort-btn'+(x===s?' on':''); });
+  render();
+}
+
+function doSearch(v){
+  srch=v.toLowerCase(); cat='all';
+  var ps=document.getElementById('pills').querySelectorAll('.pill');
+  for(var i=0;i<ps.length;i++) ps[i].className='pill';
+  if(ps[0]) ps[0].className='pill on';
+  render();
+}
+
+function badge(r){ return r>=4.7?'bex':r>=4.3?'bgr':r>=3.8?'bgd':'bfa'; }
+
+function render(){
+  var list=DATA[town].restaurants.slice();
+  if(srch){
+    list=list.filter(function(r){ return r.name.toLowerCase().indexOf(srch)>=0||r.cat.toLowerCase().indexOf(srch)>=0||r.tags.join(' ').toLowerCase().indexOf(srch)>=0; });
+  } else if(cat!=='all'){
+    list=list.filter(function(r){ return r.cat===cat; });
+  }
+  list.sort(function(a,b){
+    if(srt==='r') return b.rating-a.rating||b.reviews-a.reviews;
+    if(srt==='v') return b.reviews-a.reviews;
+    return a.name<b.name?-1:a.name>b.name?1:0;
+  });
+  document.getElementById('hdrCount').textContent=list.length+' places';
+  var content=document.getElementById('content');
+  if(!list.length){ content.innerHTML='<div class="empty"><h3>No results</h3><p>Try a different search or filter</p></div>'; return; }
+  var html='';
+  var grouped=(cat==='all'&&!srch&&srt==='r');
+  if(grouped){
+    var groups={}, order=[];
+    list.forEach(function(r){ if(!groups[r.cat]){groups[r.cat]=[];order.push(r.cat);} groups[r.cat].push(r); });
+    order.forEach(function(c){
+      var ico=EMOJI[ICONS[c]]||'🍴';
+      html+='<div class="sec-hdr"><span class="sec-icon">'+ico+'</span><span class="sec-title">'+c+'</span><span class="sec-count">'+groups[c].length+'</span></div><div class="divider"></div>';
+      groups[c].forEach(function(r){ html+=cardHtml(r); });
+    });
+  } else {
+    list.forEach(function(r){ html+=cardHtml(r); });
+  }
+  content.innerHTML=html;
+  var cards=content.querySelectorAll('.r-card');
+  for(var i=0;i<cards.length;i++){
+    (function(card,name,addr){
+      card.addEventListener('click',function(){ window.open('https://maps.google.com/?q='+encodeURIComponent(name+' '+addr),'_blank'); });
+    })(cards[i],list[grouped?0:i]?list[i]?list[i].name:'':'',list[i]?list[i].address:'');
+  }
+  // Re-attach click events properly
+  attachClicks(list, grouped, groups);
+}
+
+function attachClicks(list, grouped, groups){
+  var flat=[];
+  if(grouped){
+    var keys=Object.keys(groups);
+    keys.forEach(function(k){ groups[k].forEach(function(r){ flat.push(r); }); });
+  } else { flat=list; }
+  var cards=document.getElementById('content').querySelectorAll('.r-card');
+  for(var i=0;i<cards.length;i++){
+    (function(card,r){
+      card.onclick=function(){ window.open('https://maps.google.com/?q='+encodeURIComponent(r.name+' '+r.address),'_blank'); };
+    })(cards[i],flat[i]);
+  }
+}
+
+function cardHtml(r){
+  var tags=r.tags.map(function(t){ return '<span class="r-tag">'+t+'</span>'; }).join('');
+  return '<div class="r-card"><div class="r-top"><div class="r-name">'+r.name+'</div><div class="r-badge '+badge(r.rating)+'">&#9733; '+r.rating.toFixed(1)+' <span style="opacity:.7;font-weight:400">('+r.reviews.toLocaleString()+')</span></div></div><div class="r-addr">&#128205; '+r.address+'</div><div class="r-tags">'+tags+'</div><div class="r-hours"><span class="dot"></span>'+r.hours+'</div></div>';
+}
+</script>
+</body>
+</html>
